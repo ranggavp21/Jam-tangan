@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jam Saya</title>
+<style>
+body{margin:0;background:#000;color:#fff;font:15px -apple-system,Roboto,sans-serif;text-align:center}
+main{max-width:420px;margin:auto;padding:16px}
+h1{font-size:20px}
+.case{display:inline-block;padding:14px;background:linear-gradient(120deg,#d9d9de,#6d6d73 40%,#c9c9ce);border-radius:66px}
+canvas{display:block;width:220px;border-radius:52px;background:#000;border:8px solid #000}
+.g{background:#1c1c1e;border-radius:14px;margin:12px 0;padding:4px 14px;text-align:left}
+label{display:flex;justify-content:space-between;align-items:center;min-height:44px;gap:12px}
+select,input[type=text]{background:#2c2c2e;color:#fff;border:0;border-radius:8px;padding:8px;max-width:58%}
+input[type=file]{max-width:65%}
+button{width:100%;padding:13px;margin:5px 0;border:0;border-radius:12px;background:#ff9f0a;color:#000;font-weight:600;font-size:15px}
+p{color:#a1a1a6;line-height:1.5}
+:root{--t:#ff6f00}
+header{position:sticky;top:0;background:var(--t);z-index:1}
+header h2{margin:0;padding:16px;font-size:20px}
+nav{display:flex}nav button{background:none;color:#fff;margin:0;border-radius:0;border-bottom:3px solid transparent}
+nav button.on{border-color:#fff}
+#save,#bt{background:var(--t)}
+section{display:none}section.on{display:block}
+#logo{width:110px;height:110px;border-radius:24px;background:var(--t);margin:40px auto 8px;font-size:56px;line-height:110px;object-fit:cover;display:block}
+</style></head><body><header><h2 id="nama">Jam Saya</h2><nav>
+<button class="on" data-p="dial">Tampilan jam</button><button data-p="app">Ubah aplikasi</button><button data-p="about">Tentang</button></nav></header>
+<main><section id="dial" class="on">
+<div class="case"><canvas id="c"></canvas></div>
+<div class="g">
+<label>Model<select id="model"><option value="digital">Digital besar</option><option value="analog">Analog</option><option value="rings">Cincin aktivitas</option></select></label>
+<label>Ukuran layar<select id="size"><option>240x280</option><option>240x240</option><option>240x286</option><option>368x448</option></select></label>
+<label>Warna aksen<input type="color" id="accent" value="#ff9f0a"></label>
+<label>Warna teks<input type="color" id="ink" value="#ffffff"></label>
+<label>Latar<input type="color" id="bg" value="#000000"></label>
+<label>Foto latar<input type="file" id="photo" accept="image/*"></label>
+<label>Tulisan<input type="text" id="text" value="Halo!" maxlength="18"></label>
+<label>Simpan latar saja (tanpa jam)<input type="checkbox" id="plain"></label>
+</div>
+<button id="save">Simpan gambar</button>
+<button id="bt">Hubungkan jam</button>
+<p id="status">Belum terhubung.</p>
+<p>Cara memasang: simpan gambar, buka aplikasi resmi jam, ketuk ikon pensil di tampilan pertama, lalu pilih gambar ini. Jam dari aplikasi resmi mungkin ditambahkan di atasnya, jadi centang "Simpan latar saja" agar angkanya tidak dobel.</p>
+</section>
+<section id="app"><div class="g">
+<label>Nama aplikasi<input type="text" id="an" maxlength="20"></label>
+<label>Warna tema<input type="color" id="th"></label>
+<label>Logo<input type="file" id="lg" accept="image/*"></label>
+</div><button id="reset">Kembalikan ke awal</button></section>
+<section id="about"><div id="logo">⌚</div><p id="nama2">Jam Saya</p><h2>v1.0</h2></section>
+</main>
+<script>
+const $=id=>document.getElementById(id),c=$('c'),x=c.getContext('2d');
+let img=null;
+function txt(s,px,py,size,color,weight=600){x.fillStyle=color;x.font=`${weight} ${size}px -apple-system,Roboto,sans-serif`;x.textAlign='center';x.fillText(s,px,py)}
+function line(a,len,w,color,cx,cy){x.strokeStyle=color;x.lineWidth=w;x.lineCap='round';x.beginPath();x.moveTo(cx,cy);x.lineTo(cx+Math.sin(a)*len,cy-Math.cos(a)*len);x.stroke()}
+function draw(face=true){
+  const [W,H]=$('size').value.split('x').map(Number);
+  if(c.width!==W||c.height!==H){c.width=W;c.height=H}
+  x.fillStyle=$('bg').value;x.fillRect(0,0,W,H);
+  if(img){const s=Math.max(W/img.width,H/img.height);x.drawImage(img,(W-img.width*s)/2,(H-img.height*s)/2,img.width*s,img.height*s)}
+  if(!face)return;
+  const d=new Date(),h=d.getHours(),m=d.getMinutes(),s=d.getSeconds(),u=W/240,A=$('accent').value,I=$('ink').value,two=n=>String(n).padStart(2,'0'),T=Math.PI*2;
+  const date=d.toLocaleDateString('id-ID',{weekday:'short',day:'numeric',month:'short'}),model=$('model').value,cx=W/2,cy=H/2;
+  if(model==='digital'){
+    txt(date,cx,45*u,20*u,A);
+    txt(two(h),cx,H/2,100*u,I,700);
+    txt(two(m),cx,H/2+88*u,100*u,A,700);
+    txt($('text').value,cx,H-14*u,16*u,I);
+  }else if(model==='analog'){
+    const r=W*.45;
+    for(let i=0;i<60;i++){const a=i/60*T;line(a,i%5?3*u:9*u,2*u,I,cx+Math.sin(a)*(r-10*u),cy-Math.cos(a)*(r-10*u))}
+    txt(date,cx,cy+48*u,16*u,A);txt($('text').value,cx,cy-38*u,15*u,I);
+    line((h%12+m/60)/12*T,r*.5,8*u,I,cx,cy);
+    line((m+s/60)/60*T,r*.78,6*u,I,cx,cy);
+    line(s/60*T,r*.82,2*u,A,cx,cy);
+  }else{
+    [['#fa114f',.75],['#92e82a',.55],['#1eeaef',.85]].forEach(([col,p],i)=>{
+      x.lineWidth=14*u;x.lineCap='round';x.strokeStyle=col;x.beginPath();
+      x.arc(cx,H*.6,(75-i*17)*u,-T/4,-T/4+T*p);x.stroke()});
+    txt(two(h)+':'+two(m),cx,62*u,52*u,I,700);
+    txt(date,cx,88*u,16*u,A);
+  }
+}
+document.querySelectorAll('input,select').forEach(e=>e.oninput=()=>draw());
+$('photo').onchange=e=>{const f=e.target.files[0];if(!f)return;const i=new Image();i.onload=()=>{img=i;draw()};i.src=URL.createObjectURL(f)};
+$('save').onclick=()=>{draw(!$('plain').checked);const a=document.createElement('a');a.href=c.toDataURL('image/png');a.download='tampilan-j2.png';a.click();draw()};
+$('bt').onclick=async()=>{
+  const st=$('status');
+  if(!navigator.bluetooth){st.textContent='Browser ini tidak mendukung Bluetooth web. Buka lewat Chrome.';return}
+  try{
+    const dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:['battery_service']});
+    st.textContent='Menghubungkan...';
+    const g=await dev.gatt.connect();
+    let info='Terhubung ke '+(dev.name||'perangkat');
+    try{const ch=await(await g.getPrimaryService('battery_service')).getCharacteristic('battery_level');info+=', baterai '+(await ch.readValue()).getUint8(0)+'%'}catch(e){info+=' (baterai tidak bisa dibaca)'}
+    st.textContent=info;
+    dev.addEventListener('gattserverdisconnected',()=>st.textContent='Jam terputus.');
+  }catch(e){st.textContent='Tidak terhubung. Nyalakan Bluetooth dan lokasi, lalu coba lagi.'}
+};
+draw();setInterval(draw,1000);
+
+let cfg={n:'Jam Saya',t:'#ff6f00',l:''};
+try{Object.assign(cfg,JSON.parse(localStorage.getItem('jamsaya')||'{}'))}catch(e){}
+function apply(){
+  $('nama').textContent=$('nama2').textContent=document.title=cfg.n;$('an').value=cfg.n;$('th').value=cfg.t;
+  document.documentElement.style.setProperty('--t',cfg.t);
+  if(cfg.l){const i=new Image();i.id='logo';i.alt='Logo';i.src=cfg.l;$('logo').replaceWith(i)}
+}
+function keep(){apply();try{localStorage.setItem('jamsaya',JSON.stringify(cfg))}catch(e){}}
+$('an').onchange=e=>{cfg.n=e.target.value||'Jam Saya';keep()};
+$('th').oninput=e=>{cfg.t=e.target.value;keep()};
+$('lg').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{cfg.l=r.result;keep()};r.readAsDataURL(f)};
+$('reset').onclick=()=>{try{localStorage.removeItem('jamsaya')}catch(e){}location.reload()};
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button,section').forEach(e=>e.classList.remove('on'));
+  b.classList.add('on');$(b.dataset.p).classList.add('on')});
+apply();
+</script><script>
+if(window.Android){
+  document.querySelectorAll('input[type=color]').forEach(i=>{
+    const s=document.createElement('select');s.id=i.id;
+    [['Putih','#ffffff'],['Hitam','#000000'],['Jingga','#ff9f0a'],['Jingga tua','#ff6f00'],['Merah','#fa114f'],['Hijau','#2e9e44'],['Biru','#0a84ff'],['Ungu','#8e44ad']].forEach(([n,v])=>s.add(new Option(n,v)));
+    s.value=i.value||'#ffffff';s.oninput=i.oninput;i.replaceWith(s)});
+  $('th').oninput=e=>{cfg.t=e.target.value;keep()};
+  $('bt').onclick=()=>Android.connect();
+  $('save').onclick=()=>{draw(!$('plain').checked);Android.save(c.toDataURL('image/png'));draw()};
+}
+</script></body></html>
